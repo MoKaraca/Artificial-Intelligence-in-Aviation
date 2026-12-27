@@ -1,0 +1,1153 @@
+{
+  "dataset_root": "F:\\teknofest_dataset",
+  "elapsed_seconds": 74.49839800002519,
+  "splits": {
+    "train": {
+      "split": "train",
+      "orphan_label_files": 0,
+      "resolution_sample": {
+        "sampled_images": 200,
+        "over_2048px_wide": 0,
+        "over_2560px_wide": 0,
+        "top_resolutions": [
+          [
+            "2048x1152",
+            43
+          ],
+          [
+            "1920x1080",
+            25
+          ],
+          [
+            "1910x1074",
+            8
+          ],
+          [
+            "1870x1052",
+            7
+          ],
+          [
+            "2026x1140",
+            5
+          ],
+          [
+            "1800x1012",
+            5
+          ],
+          [
+            "1820x1022",
+            5
+          ],
+          [
+            "1888x1062",
+            5
+          ],
+          [
+            "1854x1042",
+            5
+          ],
+          [
+            "1974x1110",
+            4
+          ]
+        ]
+      },
+      "totals": {
+        "image_count": 60716,
+        "missing_label_files": 0,
+        "empty_label_files": 1168,
+        "malformed_lines": 0,
+        "corrupt_box_coords": 0,
+        "duplicate_box_rows": 155,
+        "border_touching_boxes": 63485,
+        "total_boxes": 789402,
+        "class_counts": {
+          "0": 395360,
+          "1": 388184,
+          "2": 2984,
+          "3": 2874
+        },
+        "unknown_class_counts": {},
+        "images_human_only": 21166,
+        "images_vehicle_only": 24033,
+        "images_both_human_vehicle": 13803,
+        "images_has_fcp_or_fal": 4487,
+        "size_buckets_1080p": {
+          "small_lt_32sq": 401541,
+          "medium_32_96sq": 301062,
+          "large_gt_96sq": 86799
+        }
+      },
+      "buckets": {
+        "bucket_13sbt": {
+          "image_count": 16741,
+          "missing_label_files": 0,
+          "empty_label_files": 351,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 18120,
+          "total_boxes": 166722,
+          "class_counts": {
+            "0": 73752,
+            "1": 88325,
+            "2": 2357,
+            "3": 2288
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 4859,
+          "images_vehicle_only": 7293,
+          "images_both_human_vehicle": 3859,
+          "images_has_fcp_or_fal": 3565,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 53830,
+            "medium_32_96sq": 80549,
+            "large_gt_96sq": 32343
+          }
+        },
+        "bucket_7sbt": {
+          "image_count": 12761,
+          "missing_label_files": 0,
+          "empty_label_files": 208,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 83,
+          "border_touching_boxes": 16748,
+          "total_boxes": 147547,
+          "class_counts": {
+            "0": 18171,
+            "1": 129376,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 556,
+          "images_vehicle_only": 9911,
+          "images_both_human_vehicle": 2086,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 41998,
+            "medium_32_96sq": 85536,
+            "large_gt_96sq": 20013
+          }
+        },
+        "bucket_*_people": {
+          "image_count": 10987,
+          "missing_label_files": 0,
+          "empty_label_files": 159,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 19,
+          "border_touching_boxes": 2913,
+          "total_boxes": 207643,
+          "class_counts": {
+            "0": 207643,
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 10828,
+          "images_vehicle_only": 0,
+          "images_both_human_vehicle": 0,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 185811,
+            "medium_32_96sq": 21658,
+            "large_gt_96sq": 174
+          }
+        },
+        "bucket_numeric_visdrone_or_seq": {
+          "image_count": 7439,
+          "missing_label_files": 0,
+          "empty_label_files": 61,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 53,
+          "border_touching_boxes": 8352,
+          "total_boxes": 114519,
+          "class_counts": {
+            "0": 36680,
+            "1": 77839,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 1956,
+          "images_vehicle_only": 2380,
+          "images_both_human_vehicle": 3042,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 70897,
+            "medium_32_96sq": 35706,
+            "large_gt_96sq": 7916
+          }
+        },
+        "bucket_2022teknofest": {
+          "image_count": 5364,
+          "missing_label_files": 0,
+          "empty_label_files": 170,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 7058,
+          "total_boxes": 68863,
+          "class_counts": {
+            "0": 31448,
+            "1": 37321,
+            "2": 31,
+            "3": 63
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 1312,
+          "images_vehicle_only": 1629,
+          "images_both_human_vehicle": 2247,
+          "images_has_fcp_or_fal": 78,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 25054,
+            "medium_32_96sq": 33623,
+            "large_gt_96sq": 10186
+          }
+        },
+        "bucket_teknofest": {
+          "image_count": 3311,
+          "missing_label_files": 0,
+          "empty_label_files": 97,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 4448,
+          "total_boxes": 28887,
+          "class_counts": {
+            "0": 5428,
+            "1": 22528,
+            "2": 511,
+            "3": 420
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 862,
+          "images_vehicle_only": 928,
+          "images_both_human_vehicle": 1279,
+          "images_has_fcp_or_fal": 689,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 3894,
+            "medium_32_96sq": 18190,
+            "large_gt_96sq": 6803
+          }
+        },
+        "bucket_holy": {
+          "image_count": 1500,
+          "missing_label_files": 0,
+          "empty_label_files": 16,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 3308,
+          "total_boxes": 28236,
+          "class_counts": {
+            "0": 13414,
+            "1": 14822,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 222,
+          "images_vehicle_only": 529,
+          "images_both_human_vehicle": 733,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 10256,
+            "medium_32_96sq": 12682,
+            "large_gt_96sq": 5298
+          }
+        },
+        "bucket_tekno": {
+          "image_count": 1383,
+          "missing_label_files": 0,
+          "empty_label_files": 70,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 748,
+          "total_boxes": 6802,
+          "class_counts": {
+            "0": 1698,
+            "1": 5012,
+            "2": 39,
+            "3": 53
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 247,
+          "images_vehicle_only": 942,
+          "images_both_human_vehicle": 121,
+          "images_has_fcp_or_fal": 75,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 917,
+            "medium_32_96sq": 4238,
+            "large_gt_96sq": 1647
+          }
+        },
+        "bucket_frame": {
+          "image_count": 917,
+          "missing_label_files": 0,
+          "empty_label_files": 26,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 1245,
+          "total_boxes": 13470,
+          "class_counts": {
+            "0": 4566,
+            "1": 8822,
+            "2": 46,
+            "3": 36
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 274,
+          "images_vehicle_only": 296,
+          "images_both_human_vehicle": 308,
+          "images_has_fcp_or_fal": 66,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 4834,
+            "medium_32_96sq": 6767,
+            "large_gt_96sq": 1869
+          }
+        },
+        "bucket_hilmi": {
+          "image_count": 151,
+          "missing_label_files": 0,
+          "empty_label_files": 9,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 131,
+          "total_boxes": 493,
+          "class_counts": {
+            "0": 132,
+            "1": 361,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 31,
+          "images_vehicle_only": 72,
+          "images_both_human_vehicle": 39,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 34,
+            "medium_32_96sq": 192,
+            "large_gt_96sq": 267
+          }
+        },
+        "bucket_dji": {
+          "image_count": 72,
+          "missing_label_files": 0,
+          "empty_label_files": 0,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 111,
+          "total_boxes": 643,
+          "class_counts": {
+            "0": 122,
+            "1": 507,
+            "2": 0,
+            "3": 14
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 3,
+          "images_vehicle_only": 20,
+          "images_both_human_vehicle": 49,
+          "images_has_fcp_or_fal": 14,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 121,
+            "medium_32_96sq": 297,
+            "large_gt_96sq": 225
+          }
+        },
+        "bucket_posta": {
+          "image_count": 59,
+          "missing_label_files": 0,
+          "empty_label_files": 1,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 251,
+          "total_boxes": 4613,
+          "class_counts": {
+            "0": 1450,
+            "1": 3163,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 4,
+          "images_vehicle_only": 32,
+          "images_both_human_vehicle": 22,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 3545,
+            "medium_32_96sq": 1035,
+            "large_gt_96sq": 33
+          }
+        },
+        "bucket_visdrone": {
+          "image_count": 27,
+          "missing_label_files": 0,
+          "empty_label_files": 0,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 50,
+          "total_boxes": 900,
+          "class_counts": {
+            "0": 821,
+            "1": 79,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 12,
+          "images_vehicle_only": 1,
+          "images_both_human_vehicle": 14,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 319,
+            "medium_32_96sq": 567,
+            "large_gt_96sq": 14
+          }
+        },
+        "bucket_tail_misc_lt15": {
+          "image_count": 4,
+          "missing_label_files": 0,
+          "empty_label_files": 0,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 2,
+          "total_boxes": 64,
+          "class_counts": {
+            "0": 35,
+            "1": 29,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 0,
+          "images_vehicle_only": 0,
+          "images_both_human_vehicle": 4,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 31,
+            "medium_32_96sq": 22,
+            "large_gt_96sq": 11
+          }
+        }
+      }
+    },
+    "val": {
+      "split": "val",
+      "orphan_label_files": 0,
+      "resolution_sample": {
+        "sampled_images": 200,
+        "over_2048px_wide": 0,
+        "over_2560px_wide": 0,
+        "top_resolutions": [
+          [
+            "2048x1152",
+            45
+          ],
+          [
+            "1920x1080",
+            30
+          ],
+          [
+            "1910x1074",
+            7
+          ],
+          [
+            "1898x1068",
+            5
+          ],
+          [
+            "1790x1006",
+            5
+          ],
+          [
+            "1738x976",
+            5
+          ],
+          [
+            "2048x1080",
+            4
+          ],
+          [
+            "1854x1042",
+            4
+          ],
+          [
+            "1758x988",
+            4
+          ],
+          [
+            "1748x982",
+            4
+          ]
+        ]
+      },
+      "totals": {
+        "image_count": 7463,
+        "missing_label_files": 0,
+        "empty_label_files": 135,
+        "malformed_lines": 0,
+        "corrupt_box_coords": 0,
+        "duplicate_box_rows": 26,
+        "border_touching_boxes": 7351,
+        "total_boxes": 95217,
+        "class_counts": {
+          "0": 48912,
+          "1": 45511,
+          "2": 414,
+          "3": 380
+        },
+        "unknown_class_counts": {},
+        "images_human_only": 2625,
+        "images_vehicle_only": 2951,
+        "images_both_human_vehicle": 1656,
+        "images_has_fcp_or_fal": 619,
+        "size_buckets_1080p": {
+          "small_lt_32sq": 48119,
+          "medium_32_96sq": 36838,
+          "large_gt_96sq": 10260
+        }
+      },
+      "buckets": {
+        "bucket_13sbt": {
+          "image_count": 2107,
+          "missing_label_files": 0,
+          "empty_label_files": 39,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 1,
+          "border_touching_boxes": 2160,
+          "total_boxes": 22111,
+          "class_counts": {
+            "0": 10048,
+            "1": 11437,
+            "2": 318,
+            "3": 308
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 607,
+          "images_vehicle_only": 944,
+          "images_both_human_vehicle": 454,
+          "images_has_fcp_or_fal": 488,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 7522,
+            "medium_32_96sq": 10501,
+            "large_gt_96sq": 4088
+          }
+        },
+        "bucket_7sbt": {
+          "image_count": 1455,
+          "missing_label_files": 0,
+          "empty_label_files": 19,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 14,
+          "border_touching_boxes": 1809,
+          "total_boxes": 16089,
+          "class_counts": {
+            "0": 2243,
+            "1": 13846,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 71,
+          "images_vehicle_only": 1168,
+          "images_both_human_vehicle": 197,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 4391,
+            "medium_32_96sq": 9457,
+            "large_gt_96sq": 2241
+          }
+        },
+        "bucket_*_people": {
+          "image_count": 1339,
+          "missing_label_files": 0,
+          "empty_label_files": 18,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 5,
+          "border_touching_boxes": 321,
+          "total_boxes": 24639,
+          "class_counts": {
+            "0": 24639,
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 1321,
+          "images_vehicle_only": 0,
+          "images_both_human_vehicle": 0,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 22264,
+            "medium_32_96sq": 2351,
+            "large_gt_96sq": 24
+          }
+        },
+        "bucket_numeric_visdrone_or_seq": {
+          "image_count": 949,
+          "missing_label_files": 0,
+          "empty_label_files": 3,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 6,
+          "border_touching_boxes": 992,
+          "total_boxes": 13815,
+          "class_counts": {
+            "0": 4474,
+            "1": 9341,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 243,
+          "images_vehicle_only": 317,
+          "images_both_human_vehicle": 386,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 8328,
+            "medium_32_96sq": 4682,
+            "large_gt_96sq": 805
+          }
+        },
+        "bucket_2022teknofest": {
+          "image_count": 662,
+          "missing_label_files": 0,
+          "empty_label_files": 33,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 825,
+          "total_boxes": 7917,
+          "class_counts": {
+            "0": 3310,
+            "1": 4597,
+            "2": 7,
+            "3": 3
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 146,
+          "images_vehicle_only": 189,
+          "images_both_human_vehicle": 293,
+          "images_has_fcp_or_fal": 7,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 2598,
+            "medium_32_96sq": 4117,
+            "large_gt_96sq": 1202
+          }
+        },
+        "bucket_teknofest": {
+          "image_count": 445,
+          "missing_label_files": 0,
+          "empty_label_files": 12,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 564,
+          "total_boxes": 3941,
+          "class_counts": {
+            "0": 818,
+            "1": 3002,
+            "2": 66,
+            "3": 55
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 119,
+          "images_vehicle_only": 120,
+          "images_both_human_vehicle": 169,
+          "images_has_fcp_or_fal": 92,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 634,
+            "medium_32_96sq": 2586,
+            "large_gt_96sq": 721
+          }
+        },
+        "bucket_tekno": {
+          "image_count": 187,
+          "missing_label_files": 0,
+          "empty_label_files": 6,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 119,
+          "total_boxes": 1013,
+          "class_counts": {
+            "0": 221,
+            "1": 785,
+            "2": 2,
+            "3": 5
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 37,
+          "images_vehicle_only": 129,
+          "images_both_human_vehicle": 15,
+          "images_has_fcp_or_fal": 6,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 116,
+            "medium_32_96sq": 639,
+            "large_gt_96sq": 258
+          }
+        },
+        "bucket_holy": {
+          "image_count": 170,
+          "missing_label_files": 0,
+          "empty_label_files": 1,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 399,
+          "total_boxes": 4388,
+          "class_counts": {
+            "0": 2630,
+            "1": 1758,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 33,
+          "images_vehicle_only": 47,
+          "images_both_human_vehicle": 89,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 1852,
+            "medium_32_96sq": 1920,
+            "large_gt_96sq": 616
+          }
+        },
+        "bucket_frame": {
+          "image_count": 120,
+          "missing_label_files": 0,
+          "empty_label_files": 1,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 135,
+          "total_boxes": 1038,
+          "class_counts": {
+            "0": 468,
+            "1": 544,
+            "2": 21,
+            "3": 5
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 43,
+          "images_vehicle_only": 29,
+          "images_both_human_vehicle": 40,
+          "images_has_fcp_or_fal": 22,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 263,
+            "medium_32_96sq": 502,
+            "large_gt_96sq": 273
+          }
+        },
+        "bucket_tail_misc_lt15": {
+          "image_count": 29,
+          "missing_label_files": 0,
+          "empty_label_files": 3,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 27,
+          "total_boxes": 266,
+          "class_counts": {
+            "0": 61,
+            "1": 201,
+            "2": 0,
+            "3": 4
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 5,
+          "images_vehicle_only": 8,
+          "images_both_human_vehicle": 13,
+          "images_has_fcp_or_fal": 4,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 151,
+            "medium_32_96sq": 83,
+            "large_gt_96sq": 32
+          }
+        }
+      }
+    },
+    "test": {
+      "split": "test",
+      "orphan_label_files": 0,
+      "resolution_sample": {
+        "sampled_images": 200,
+        "over_2048px_wide": 0,
+        "over_2560px_wide": 0,
+        "top_resolutions": [
+          [
+            "2048x1152",
+            41
+          ],
+          [
+            "1920x1080",
+            25
+          ],
+          [
+            "1910x1074",
+            9
+          ],
+          [
+            "1888x1062",
+            7
+          ],
+          [
+            "1808x1016",
+            7
+          ],
+          [
+            "1830x1030",
+            6
+          ],
+          [
+            "1870x1052",
+            5
+          ],
+          [
+            "1974x1110",
+            5
+          ],
+          [
+            "2036x1146",
+            4
+          ],
+          [
+            "1800x1012",
+            4
+          ]
+        ]
+      },
+      "totals": {
+        "image_count": 7552,
+        "missing_label_files": 0,
+        "empty_label_files": 119,
+        "malformed_lines": 0,
+        "corrupt_box_coords": 0,
+        "duplicate_box_rows": 27,
+        "border_touching_boxes": 8582,
+        "total_boxes": 99242,
+        "class_counts": {
+          "0": 46913,
+          "1": 51552,
+          "2": 407,
+          "3": 370
+        },
+        "unknown_class_counts": {},
+        "images_human_only": 2618,
+        "images_vehicle_only": 3035,
+        "images_both_human_vehicle": 1699,
+        "images_has_fcp_or_fal": 585,
+        "size_buckets_1080p": {
+          "small_lt_32sq": 48117,
+          "medium_32_96sq": 38993,
+          "large_gt_96sq": 12132
+        }
+      },
+      "buckets": {
+        "bucket_13sbt": {
+          "image_count": 2040,
+          "missing_label_files": 0,
+          "empty_label_files": 39,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 2,
+          "border_touching_boxes": 2376,
+          "total_boxes": 20112,
+          "class_counts": {
+            "0": 7877,
+            "1": 11630,
+            "2": 299,
+            "3": 306
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 579,
+          "images_vehicle_only": 915,
+          "images_both_human_vehicle": 443,
+          "images_has_fcp_or_fal": 460,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 5553,
+            "medium_32_96sq": 10224,
+            "large_gt_96sq": 4335
+          }
+        },
+        "bucket_7sbt": {
+          "image_count": 1613,
+          "missing_label_files": 0,
+          "empty_label_files": 22,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 16,
+          "border_touching_boxes": 2478,
+          "total_boxes": 20647,
+          "class_counts": {
+            "0": 2377,
+            "1": 18270,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 93,
+          "images_vehicle_only": 1245,
+          "images_both_human_vehicle": 253,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 5621,
+            "medium_32_96sq": 12184,
+            "large_gt_96sq": 2842
+          }
+        },
+        "bucket_*_people": {
+          "image_count": 1365,
+          "missing_label_files": 0,
+          "empty_label_files": 17,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 5,
+          "border_touching_boxes": 415,
+          "total_boxes": 24563,
+          "class_counts": {
+            "0": 24563,
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 1348,
+          "images_vehicle_only": 0,
+          "images_both_human_vehicle": 0,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 22563,
+            "medium_32_96sq": 1982,
+            "large_gt_96sq": 18
+          }
+        },
+        "bucket_numeric_visdrone_or_seq": {
+          "image_count": 900,
+          "missing_label_files": 0,
+          "empty_label_files": 7,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 4,
+          "border_touching_boxes": 1151,
+          "total_boxes": 14222,
+          "class_counts": {
+            "0": 4071,
+            "1": 10151,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 198,
+          "images_vehicle_only": 318,
+          "images_both_human_vehicle": 377,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 8313,
+            "medium_32_96sq": 4624,
+            "large_gt_96sq": 1285
+          }
+        },
+        "bucket_2022teknofest": {
+          "image_count": 630,
+          "missing_label_files": 0,
+          "empty_label_files": 15,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 882,
+          "total_boxes": 8685,
+          "class_counts": {
+            "0": 3822,
+            "1": 4851,
+            "2": 8,
+            "3": 4
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 160,
+          "images_vehicle_only": 166,
+          "images_both_human_vehicle": 288,
+          "images_has_fcp_or_fal": 10,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 3488,
+            "medium_32_96sq": 3926,
+            "large_gt_96sq": 1271
+          }
+        },
+        "bucket_teknofest": {
+          "image_count": 420,
+          "missing_label_files": 0,
+          "empty_label_files": 10,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 571,
+          "total_boxes": 3578,
+          "class_counts": {
+            "0": 718,
+            "1": 2713,
+            "2": 90,
+            "3": 57
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 123,
+          "images_vehicle_only": 94,
+          "images_both_human_vehicle": 178,
+          "images_has_fcp_or_fal": 104,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 528,
+            "medium_32_96sq": 2107,
+            "large_gt_96sq": 943
+          }
+        },
+        "bucket_holy": {
+          "image_count": 218,
+          "missing_label_files": 0,
+          "empty_label_files": 0,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 436,
+          "total_boxes": 4640,
+          "class_counts": {
+            "0": 2622,
+            "1": 2018,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 48,
+          "images_vehicle_only": 69,
+          "images_both_human_vehicle": 101,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 1458,
+            "medium_32_96sq": 2352,
+            "large_gt_96sq": 830
+          }
+        },
+        "bucket_tekno": {
+          "image_count": 188,
+          "missing_label_files": 0,
+          "empty_label_files": 5,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 100,
+          "total_boxes": 969,
+          "class_counts": {
+            "0": 175,
+            "1": 791,
+            "2": 1,
+            "3": 2
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 24,
+          "images_vehicle_only": 149,
+          "images_both_human_vehicle": 10,
+          "images_has_fcp_or_fal": 2,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 77,
+            "medium_32_96sq": 623,
+            "large_gt_96sq": 269
+          }
+        },
+        "bucket_frame": {
+          "image_count": 129,
+          "missing_label_files": 0,
+          "empty_label_files": 3,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 125,
+          "total_boxes": 1219,
+          "class_counts": {
+            "0": 419,
+            "1": 790,
+            "2": 9,
+            "3": 1
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 36,
+          "images_vehicle_only": 53,
+          "images_both_human_vehicle": 36,
+          "images_has_fcp_or_fal": 9,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 366,
+            "medium_32_96sq": 611,
+            "large_gt_96sq": 242
+          }
+        },
+        "bucket_hilmi": {
+          "image_count": 27,
+          "missing_label_files": 0,
+          "empty_label_files": 1,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 24,
+          "total_boxes": 98,
+          "class_counts": {
+            "0": 14,
+            "1": 84,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 4,
+          "images_vehicle_only": 17,
+          "images_both_human_vehicle": 5,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 5,
+            "medium_32_96sq": 24,
+            "large_gt_96sq": 69
+          }
+        },
+        "bucket_tail_misc_lt15": {
+          "image_count": 22,
+          "missing_label_files": 0,
+          "empty_label_files": 0,
+          "malformed_lines": 0,
+          "corrupt_box_coords": 0,
+          "duplicate_box_rows": 0,
+          "border_touching_boxes": 24,
+          "total_boxes": 509,
+          "class_counts": {
+            "0": 255,
+            "1": 254,
+            "2": 0,
+            "3": 0
+          },
+          "unknown_class_counts": {},
+          "images_human_only": 5,
+          "images_vehicle_only": 9,
+          "images_both_human_vehicle": 8,
+          "images_has_fcp_or_fal": 0,
+          "size_buckets_1080p": {
+            "small_lt_32sq": 145,
+            "medium_32_96sq": 336,
+            "large_gt_96sq": 28
+          }
+        }
+      }
+    }
+  }
+}

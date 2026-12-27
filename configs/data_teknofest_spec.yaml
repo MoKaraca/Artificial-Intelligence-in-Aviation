@@ -1,0 +1,18 @@
+# TEKNOFEST Official Specification Dataset Config
+# Matches Technical Spec Tables 2 & 4:
+#   0: vehicle (Motorised land/rail/watercraft; bicycles/motorcycles+rider; riderless scooter)
+#   1: human   (Standing/sitting people; ridden scooter)
+#   2: fcp     (UAP - Flying Car Parking)
+#   3: fal     (UAI - Flying Ambulance Landing)
+
+path: <WORKSPACE_ROOT>/datasets/karacasData/yolo_dataset_clean_grouped
+train: images/train
+val: images/val
+test: images/test
+
+nc: 4
+names:
+  0: vehicle
+  1: human
+  2: fcp
+  3: fal

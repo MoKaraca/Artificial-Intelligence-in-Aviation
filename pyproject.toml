@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aviation-ai"
+version = "0.2.0"
+description = "TEKNOFEST Artificial Intelligence in Aviation Competition Stack (Missions 1, 2, 3 + Fault-Tolerant Server)"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "opencv-python",
+    "pillow",
+    "pyyaml",
+    "requests",
+    "torch",
+    "torchvision",
+    "ultralytics",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

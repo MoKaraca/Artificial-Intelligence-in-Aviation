@@ -1,0 +1,15 @@
+# TEKNOFEST Dataset (Legacy Label Order on F:\ Drive)
+# Use this ONLY for evaluating legacy checkpoints trained on the original dataset labels.
+# Note: legacy dataset uses 0=insan, 1=tasit, 2=uai, 3=uap (inverted vs official spec!).
+
+path: F:/teknofest_dataset
+train: train/images
+val: val/images
+test: test/images
+
+nc: 4
+names:
+  0: insan
+  1: tasit
+  2: uai
+  3: uap
