@@ -1,0 +1,21 @@
+services:
+  field-node:
+    build:
+      context: .
+      target: cuda
+    image: ara-proje-field-node:cuda
+    environment:
+      ENCODER: nvenc
+      DETECTOR_MODE: yolo
+    volumes:
+      - nv_cache:/root/.nv
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu, video, utility]
+
+volumes:
+  nv_cache:

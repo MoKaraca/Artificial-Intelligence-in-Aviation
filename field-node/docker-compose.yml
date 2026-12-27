@@ -1,0 +1,15 @@
+services:
+  field-node:
+    build:
+      context: .
+      target: cpu
+    image: ara-proje-field-node:cpu
+    container_name: ara-proje-field-node
+    restart: unless-stopped
+    env_file:
+      - .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./videos:/videos:ro
+      - ./models:/models:ro

@@ -1,0 +1,7 @@
+.env
+videos/
+models/
+-p/
+__pycache__/
+*.py[cod]
+.pytest_cache/

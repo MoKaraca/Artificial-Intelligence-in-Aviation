@@ -1,0 +1,8 @@
+-r requirements-cpu.txt
+ultralytics>=8.3.0
+lap>=0.5.12
+onnx>=1.16.0
+onnxslim>=0.1.31
+onnxruntime-gpu>=1.19.0,<1.27.0
+--extra-index-url https://pypi.nvidia.com
+tensorrt-cu12>=10.0.0,<11.0.0
