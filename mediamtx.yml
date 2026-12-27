@@ -1,0 +1,21 @@
+# MediaMTX RTSP ingest -> WebRTC browser downlink config
+logLevel: info
+rtsp: yes
+rtspAddress: :8554
+protocols: [tcp, udp]
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+webrtcAdditionalHosts:
+  - <TRUENAS_TAILSCALE_IP>
+webrtcAllowOrigin: "*"
+
+hls: no
+rtmp: no
+srt: no
+
+paths:
+  drone:
+    source: publisher

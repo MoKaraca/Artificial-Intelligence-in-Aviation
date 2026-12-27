@@ -1,0 +1,31 @@
+# TrueNAS SCALE Custom App 1: ara-proje-gcs (GCS Web App + MediaMTX RTSP/WebRTC)
+services:
+  gcs-app:
+    container_name: ara-proje-gcs-app
+    image: ara-proje-gcs-app:latest
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - ${DATA_ROOT:-/mnt/<POOL_NAME>/ara-proje}/compose/.env
+    environment:
+      - DATA_DIR=/data
+      - STATIC_DIR=/app/static
+      - TRUENAS_TAILSCALE_IP=${TRUENAS_TAILSCALE_IP}
+      - MEDIAMTX_WEBRTC_URL=http://${TRUENAS_TAILSCALE_IP}:8889/drone/
+      - MAX_ALTITUDE_M=${MAX_ALTITUDE_M:-100.0}
+    volumes:
+      - ${DATA_ROOT:-/mnt/<POOL_NAME>/ara-proje}/data:/data
+
+  mediamtx:
+    container_name: ara-proje-mediamtx
+    image: bluenviron/mediamtx:latest
+    restart: unless-stopped
+    ports:
+      - "8554:8554"
+      - "8889:8889"
+      - "8189:8189/udp"
+      - "8189:8189/tcp"
+    volumes:
+      - ${DATA_ROOT:-/mnt/<POOL_NAME>/ara-proje}/config/mediamtx.yml:/mediamtx.yml:ro

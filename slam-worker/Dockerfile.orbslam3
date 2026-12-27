@@ -1,0 +1,39 @@
+# Optional full C++ ORB-SLAM3 build target.
+# Note: Compiling C++ ORB-SLAM3 + Pangolin/Eigen/g2o/DBoW2 requires ~4-6 GB RAM during build;
+# build this on your development laptop with `docker build -f Dockerfile.orbslam3` and save/load
+# the image if TrueNAS only has < 3 GB free RAM.
+
+FROM ubuntu:22.04 AS orbslam3-builder
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    ca-certificates \
+    cmake \
+    git \
+    libeigen3-dev \
+    libopencv-dev \
+    libssl-dev \
+    pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt
+RUN git clone --depth 1 https://github.com/UZ-SLAMLab/ORB_SLAM3.git && \
+    sed -i 's/++11/++14/g' /opt/ORB_SLAM3/CMakeLists.txt && \
+    chmod +x /opt/ORB_SLAM3/build.sh && \
+    cd /opt/ORB_SLAM3 && \
+    MAKEFLAGS="-j2" ./build.sh
+
+FROM python:3.11-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 SLAM_ENGINE=orbslam3
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg libgl1 libglib2.0-0 libopencv-core-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY --from=orbslam3-builder /opt/ORB_SLAM3 /opt/orbslam3
+COPY app ./app
+COPY config ./config
+CMD ["python", "-m", "app.worker"]

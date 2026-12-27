@@ -1,0 +1,23 @@
+services:
+  orbslam-worker:
+    container_name: ara-proje-slam-worker
+    image: ara-proje-slam-worker:latest
+    pull_policy: never
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: "3.0"
+    env_file:
+      - ${DATA_ROOT:-/mnt/<POOL_NAME>/ara-proje}/compose/.env
+    environment:
+      - GCS_HTTP_URL=http://${TRUENAS_TAILSCALE_IP}:8000
+      - DATA_DIR=/data
+      - CAMERA_CONFIG=/config/camera.yaml
+      - SLAM_ENGINE=orbslam3
+      - ORBSLAM3_VOCAB=/data/slam_vocab/ORBvoc.txt
+      - FRAME_STRIDE=2
+      - POLL_INTERVAL_S=0.4
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ${DATA_ROOT:-/mnt/<POOL_NAME>/ara-proje}/data:/data
+      - ${DATA_ROOT:-/mnt/<POOL_NAME>/ara-proje}/config:/config:ro
