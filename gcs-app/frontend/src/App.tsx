@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, Home, Pause } from 'lucide-react';
 import {
   buildUiWsUrl,
+  clearSessionAnomalies,
   fetchConfig,
   fetchSessionState,
   planMission,
+  resetSlamOrigin,
   sendDroneCommand,
   setGpsCutoff,
   updateAnomalyConfig,
@@ -23,6 +25,7 @@ import type {
   GeofenceConfig,
   LatLon,
   PlanMissionResponse,
+  SlamOrigin,
   SlamPose,
   TelemetryPoint,
   WorkerStatus,
@@ -72,6 +75,9 @@ export function App() {
   const [showGhostGps, setShowGhostGps] = useState(false);
   const [showAnomalies, setShowAnomalies] = useState(true);
   const [cutoffBusy, setCutoffBusy] = useState(false);
+  const [slamOrigin, setSlamOrigin] = useState<SlamOrigin | null>(null);
+  const [slamResetBusy, setSlamResetBusy] = useState(false);
+  const [slamResetFeedback, setSlamResetFeedback] = useState<string | null>(null);
 
   const [drawMode, setDrawMode] = useState(false);
   const [focusTarget, setFocusTarget] = useState<LatLon | null>(null);
@@ -153,6 +159,7 @@ export function App() {
         setAteRmseM(state.ate_rmse_m);
         setChunksCount(state.chunks.length);
         setGpsCutoffTsNs(state.gps_cutoff_ts_ns ?? null);
+        setSlamOrigin(state.slam_origin ?? null);
       })
       .catch(() => {
         // Initial load retries over WebSocket
@@ -195,7 +202,26 @@ export function App() {
           } else if (msg.type === 'telemetry' && msg.data) {
             setTelemetryTrail((prev) => [...prev.slice(-299), msg.data as TelemetryPoint]);
           } else if (msg.type === 'anomaly' && msg.data) {
-            setAnomalies((prev) => [msg.data as AnomalyItem, ...prev.slice(0, 99)]);
+            const incoming = msg.data as AnomalyItem;
+            setAnomalies((prev) => {
+              const filtered = prev.filter((item) => item.id !== incoming.id);
+              return [incoming, ...filtered].slice(0, 100);
+            });
+          } else if (msg.type === 'anomalies_cleared') {
+            if (!msg.session_id || msg.session_id === sessionIdRef.current) {
+              setAnomalies([]);
+            }
+          } else if (msg.type === 'slam_reset') {
+            if (!msg.session_id || msg.session_id === sessionIdRef.current) {
+              slamQueueRef.current = [];
+              displayedSlamMaxTsRef.current = 0;
+              trailClearTsNsRef.current = msg.slam_origin?.reset_ts_ns ?? Date.now() * 1_000_000;
+              setSlamTrail([]);
+              setAteRmseM(null);
+              if (msg.slam_origin) {
+                setSlamOrigin(msg.slam_origin as SlamOrigin);
+              }
+            }
           } else if (msg.type === 'slam_poses') {
             if (msg.session_id && msg.session_id !== sessionIdRef.current) {
               return;
@@ -436,6 +462,40 @@ export function App() {
     setSlamTrail([]);
   }, [telemetryTrail, slamTrail]);
 
+  const handleResetSlamOrigin = async () => {
+    setSlamResetBusy(true);
+    setSlamResetFeedback(null);
+    try {
+      const res = await resetSlamOrigin(sessionId);
+      setSlamOrigin(res.slam_origin);
+      slamQueueRef.current = [];
+      displayedSlamMaxTsRef.current = 0;
+      trailClearTsNsRef.current = res.slam_origin.reset_ts_ns;
+      setSlamTrail([]);
+      setAteRmseM(null);
+      setSlamResetFeedback(
+        `Origin locked: ${res.slam_origin.lat.toFixed(6)}, ${res.slam_origin.lon.toFixed(6)} @ ${res.slam_origin.alt_m.toFixed(1)}m`
+      );
+    } catch (err) {
+      setSlamResetFeedback(
+        `Reset error: ${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      setSlamResetBusy(false);
+    }
+  };
+
+  const handleClearAnomalies = async () => {
+    try {
+      await clearSessionAnomalies(sessionId);
+      setAnomalies([]);
+    } catch (err) {
+      setCommandFeedback(
+        `Clear pins error: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+  };
+
   const latestTelemetry =
     telemetryTrail.length > 0 ? telemetryTrail[telemetryTrail.length - 1] : null;
 
@@ -465,6 +525,7 @@ export function App() {
             showGhostGps={showGhostGps}
             showAnomalies={showAnomalies}
             cutoffBusy={cutoffBusy}
+            slamResetBusy={slamResetBusy}
             swathWidthM={plannedMission?.swath_width_m ?? 0}
             showSwathBand={showSwathBand}
             onToggleDrawMode={() => setDrawMode((d) => !d)}
@@ -492,6 +553,7 @@ export function App() {
               if (!hasPlannedRef.current) setPlannedMission(null);
             }}
             onClearTrails={handleClearTrails}
+            onResetSlamOrigin={handleResetSlamOrigin}
           />
         </div>
 
@@ -570,6 +632,9 @@ export function App() {
             gpsCutoffTsNs={gpsCutoffTsNs}
             showGhostGps={showGhostGps}
             cutoffBusy={cutoffBusy}
+            slamOrigin={slamOrigin}
+            slamResetBusy={slamResetBusy}
+            slamResetFeedback={slamResetFeedback}
             onPatternChange={setPattern}
             onAltitudeChange={setAltitudeM}
             onSpacingModeChange={setSpacingMode}
@@ -583,6 +648,8 @@ export function App() {
             onUploadMission={handleUploadMission}
             onUpdateAnomalyConfig={handleUpdateAnomalyConfig}
             onUpdateGeofenceConfig={handleUpdateGeofenceConfig}
+            onResetSlamOrigin={handleResetSlamOrigin}
+            onClearAnomalies={handleClearAnomalies}
             onSelectAnomaly={(pt) => {
               if (Math.abs(pt.lat) < 0.001 && Math.abs(pt.lon) < 0.001) return;
               setFocusTarget({ ...pt });

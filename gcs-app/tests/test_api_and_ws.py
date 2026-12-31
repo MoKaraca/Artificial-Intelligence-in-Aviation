@@ -777,3 +777,182 @@ def test_geofence_config_ws_contract_and_heartbeat(tmp_path: Path):
                 assert cur["config"]["mode"] == "drone"
                 assert cur["config"]["radius_m"] == 1500.0
                 assert cur["config"]["max_altitude_m"] == 100.0
+
+
+def test_anomaly_gps_backfill_dedup_and_clear(tmp_path: Path):
+    with _make_client(tmp_path) as client:
+        with client.websocket_connect("/ws/ui") as ws_ui:
+            ws_ui.receive_json()  # initial worker_status
+            with client.websocket_connect("/ws/worker?token=test-secret-token") as ws_worker:
+                ws_ui.receive_json()  # connected=True
+
+                # Live drone telemetry provides valid airborne GPS
+                ws_worker.send_json(
+                    {
+                        "type": "telemetry",
+                        "session_id": "dedup-01",
+                        "capture_ts_ns": 1_798_300_000_000_000_000,
+                        "lat": 41.0291,
+                        "lon": 28.8930,
+                        "baro_alt_m": 10.0,
+                        "heading_deg": 90.0,
+                        "speed_mps": 1.2,
+                        "battery_pct": 85.0,
+                        "mode": "AUTO",
+                    }
+                )
+                ws_ui.receive_json()  # telemetry
+
+                # First anomaly arrives with (0, 0) GPS -> backfilled from telemetry
+                ws_worker.send_json(
+                    {
+                        "type": "anomaly",
+                        "session_id": "dedup-01",
+                        "group_id": 7,
+                        "classification": "Colliding Group Anomaly",
+                        "person_count": 5,
+                        "duration_s": 2.0,
+                        "risk_level": "high",
+                        "aspect_ratio": 1.5,
+                        "density": 2.0,
+                        "lat": 0.0,
+                        "lon": 0.0,
+                        "capture_ts_ns": 1_798_300_001_000_000_000,
+                    }
+                )
+                e1 = ws_ui.receive_json()
+                assert e1["type"] == "anomaly"
+                assert e1["updated"] is False
+                assert abs(e1["data"]["lat"] - 41.0291) < 1e-6
+                assert abs(e1["data"]["lon"] - 28.8930) < 1e-6
+
+                # Same group_id 5s later -> updated in place (no spam duplicate)
+                ws_worker.send_json(
+                    {
+                        "type": "anomaly",
+                        "session_id": "dedup-01",
+                        "group_id": 7,
+                        "classification": "Colliding Group Anomaly",
+                        "person_count": 6,
+                        "duration_s": 7.0,
+                        "risk_level": "high",
+                        "aspect_ratio": 1.6,
+                        "density": 2.3,
+                        "lat": 0.0,
+                        "lon": 0.0,
+                        "capture_ts_ns": 1_798_300_006_000_000_000,
+                    }
+                )
+                e2 = ws_ui.receive_json()
+                assert e2["type"] == "anomaly"
+                assert e2["updated"] is True
+                assert e2["data"]["id"] == e1["data"]["id"]
+                assert e2["data"]["person_count"] == 6
+
+                # Different group_id within 8m and 20s -> spatial dedup updates in place
+                ws_worker.send_json(
+                    {
+                        "type": "anomaly",
+                        "session_id": "dedup-01",
+                        "group_id": 9,
+                        "classification": "Colliding Group Anomaly",
+                        "person_count": 7,
+                        "duration_s": 3.0,
+                        "risk_level": "high",
+                        "aspect_ratio": 1.7,
+                        "density": 2.5,
+                        "lat": 41.02911,
+                        "lon": 28.89301,
+                        "capture_ts_ns": 1_798_300_010_000_000_000,
+                    }
+                )
+                e3 = ws_ui.receive_json()
+                assert e3["type"] == "anomaly"
+                assert e3["updated"] is True
+                assert e3["data"]["id"] == e1["data"]["id"]
+                assert e3["data"]["person_count"] == 7
+
+                st = client.get("/api/sessions/dedup-01/state").json()
+                assert len(st["anomalies"]) == 1
+
+                # DELETE clears session anomalies and broadcasts anomalies_cleared
+                del_r = client.delete("/api/sessions/dedup-01/anomalies")
+                assert del_r.status_code == 200
+                assert del_r.json()["deleted"] == 1
+                clr_evt = ws_ui.receive_json()
+                assert clr_evt["type"] == "anomalies_cleared"
+                assert clr_evt["session_id"] == "dedup-01"
+
+        st_after = client.get("/api/sessions/dedup-01/state").json()
+        assert st_after["anomalies"] == []
+
+
+def test_slam_origin_reset_endpoint_and_ws(tmp_path: Path):
+    with _make_client(tmp_path) as client:
+        # No telemetry yet -> 400
+        bad = client.post("/api/sessions/rst-01/slam-reset")
+        assert bad.status_code == 400
+
+        headers = {"Authorization": "Bearer test-secret-token"}
+        with client.websocket_connect("/ws/ui") as ws_ui:
+            ws_ui.receive_json()  # initial worker_status
+            with client.websocket_connect("/ws/worker?token=test-secret-token") as ws_worker:
+                ws_ui.receive_json()  # worker connected
+                ws_worker.send_json(
+                    {
+                        "type": "telemetry",
+                        "session_id": "rst-01",
+                        "capture_ts_ns": 1_798_400_000_000_000_000,
+                        "lat": 41.02925,
+                        "lon": 28.89315,
+                        "baro_alt_m": 12.4,
+                        "heading_deg": 45.0,
+                        "speed_mps": 0.5,
+                        "battery_pct": 78.0,
+                        "mode": "LOITER",
+                    }
+                )
+                ws_ui.receive_json()  # telemetry
+            ws_ui.receive_json()  # worker disconnected
+
+            # Seed an old ground SLAM pose
+            client.post(
+                "/api/sessions/rst-01/slam-poses",
+                headers=headers,
+                json={
+                    "poses": [
+                        {
+                            "capture_ts_ns": 1_798_399_990_000_000_000,
+                            "lat": 41.0255,
+                            "lon": 28.8895,
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0,
+                            "ate_m": 0.1,
+                            "tracking_state": "OK",
+                        }
+                    ]
+                },
+            )
+            ws_ui.receive_json()  # slam_poses
+            assert len(client.get("/api/sessions/rst-01/state").json()["slam_poses"]) == 1
+
+            # Trigger reset -> locks airborne GPS origin, clears old slam_poses, broadcasts slam_reset
+            r = client.post("/api/sessions/rst-01/slam-reset")
+            assert r.status_code == 200
+            body = r.json()
+            assert body["ok"] is True
+            assert abs(body["slam_origin"]["lat"] - 41.02925) < 1e-6
+            assert abs(body["slam_origin"]["lon"] - 28.89315) < 1e-6
+            assert abs(body["slam_origin"]["alt_m"] - 12.4) < 1e-3
+
+            evt = ws_ui.receive_json()
+            assert evt["type"] == "slam_reset"
+            assert evt["session_id"] == "rst-01"
+            assert abs(evt["slam_origin"]["lat"] - 41.02925) < 1e-6
+
+        got = client.get("/api/sessions/rst-01/slam-origin").json()
+        assert abs(got["slam_origin"]["lat"] - 41.02925) < 1e-6
+        st = client.get("/api/sessions/rst-01/state").json()
+        assert st["slam_poses"] == []
+        assert abs(st["slam_origin"]["alt_m"] - 12.4) < 1e-3

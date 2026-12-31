@@ -16,6 +16,7 @@ interface MissionMapProps {
   showGhostGps: boolean;
   showAnomalies: boolean;
   cutoffBusy: boolean;
+  slamResetBusy: boolean;
   swathWidthM: number;
   showSwathBand: boolean;
   onToggleDrawMode: () => void;
@@ -27,6 +28,7 @@ interface MissionMapProps {
   onClearPolygon: () => void;
   onLoadPreset: () => void;
   onClearTrails: () => void;
+  onResetSlamOrigin: () => void;
 }
 
 const EARTH_RADIUS_M = 6_378_137.0;
@@ -136,6 +138,7 @@ export function MissionMap({
   showGhostGps,
   showAnomalies,
   cutoffBusy,
+  slamResetBusy,
   swathWidthM,
   showSwathBand,
   onToggleDrawMode,
@@ -147,6 +150,7 @@ export function MissionMap({
   onClearPolygon,
   onLoadPreset,
   onClearTrails,
+  onResetSlamOrigin,
 }: MissionMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -543,7 +547,12 @@ export function MissionMap({
     anomalies.forEach((a) => {
       if (Math.abs(a.lat) < 0.001 && Math.abs(a.lon) < 0.001) return;
       const isHigh = a.risk_level.toLowerCase() === 'high' || /crowd|stampede/i.test(a.classification);
-      const color = isHigh ? '#ffffff' : '#737373';
+      const borderCol = isHigh ? '#ffffff' : '#a3a3a3';
+      const bgCol = isHigh ? '#111111' : '#181818';
+      const labelText =
+        a.group_id != null
+          ? `G#${a.group_id} · ${a.person_count}p`
+          : `ANOM · ${a.person_count}p`;
       const metaParts = [
         a.group_id != null ? `G#${a.group_id}` : null,
         `${a.person_count} pax`,
@@ -555,12 +564,20 @@ export function MissionMap({
         ? `<img src="${escapeHtml(a.snapshot_url)}" onerror="this.style.display='none'" style="margin-top:6px;max-width:180px;border-radius:3px;border:1px solid #262626" />`
         : '';
 
-      L.circleMarker([a.lat, a.lon], {
-        radius: 5,
-        color: '#090909',
-        fillColor: color,
-        fillOpacity: 0.9,
-        weight: 2,
+      const pinIcon = L.divIcon({
+        html: `<div style="display:flex;flex-direction:column;align-items:center;pointer-events:auto;transform:translate(-50%,-100%)">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;line-height:1.1;padding:2px 5px;border-radius:3px;background:${bgCol};color:#f5f5f5;border:1.5px solid ${borderCol};white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.8)">${escapeHtml(labelText)}</div>
+          <div style="width:1.5px;height:6px;background:${borderCol}"></div>
+          <div style="width:6px;height:6px;border-radius:9999px;background:${borderCol};border:1.5px solid #090909"></div>
+        </div>`,
+        className: 'anomaly-pin-icon',
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
+      });
+
+      L.marker([a.lat, a.lon], {
+        icon: pinIcon,
+        zIndexOffset: 410,
       })
         .bindPopup(
           `<div style="font-size:11px;color:#f5f5f5"><b>${escapeHtml(a.classification)}</b><br/><span style="font-family:monospace;color:#b5b5b5">${escapeHtml(metaParts.join(' · '))}</span>${imgHtml}</div>`
@@ -656,6 +673,17 @@ export function MissionMap({
         </button>
 
         <div className="mx-0.5 h-4 w-px bg-[#262626]" />
+
+        <button
+          type="button"
+          disabled={slamResetBusy}
+          onClick={onResetSlamOrigin}
+          title="Reset ORB-SLAM3 starting origin to current live drone GPS position and clear old SLAM trail"
+          className="inline-flex items-center gap-1 rounded-[3px] px-2 py-1 text-[#b5b5b5] hover:bg-[#222222] hover:text-[#ffffff] disabled:opacity-40"
+        >
+          <RotateCcw className="h-3 w-3" />
+          {slamResetBusy ? 'Resetting...' : 'Reset SLAM'}
+        </button>
 
         <button
           type="button"

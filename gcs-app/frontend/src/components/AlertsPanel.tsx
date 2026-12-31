@@ -27,6 +27,7 @@ import type {
   LatLon,
   PlanMissionResponse,
   SavedReportItem,
+  SlamOrigin,
   SlamPose,
 } from '../types';
 
@@ -72,6 +73,9 @@ interface AlertsPanelProps {
   gpsCutoffTsNs: number | null;
   showGhostGps: boolean;
   cutoffBusy: boolean;
+  slamOrigin: SlamOrigin | null;
+  slamResetBusy: boolean;
+  slamResetFeedback: string | null;
   onPatternChange: (p: CoveragePattern) => void;
   onAltitudeChange: (alt: number) => void;
   onSpacingModeChange: (mode: 'manual' | 'auto') => void;
@@ -85,6 +89,8 @@ interface AlertsPanelProps {
   onUploadMission: () => void;
   onUpdateAnomalyConfig: (patch: Partial<AnomalyConfig>) => Promise<void>;
   onUpdateGeofenceConfig: (patch: Partial<GeofenceConfig>) => Promise<void>;
+  onResetSlamOrigin: () => Promise<void>;
+  onClearAnomalies: () => Promise<void>;
   onSelectAnomaly: (pt: LatLon) => void;
 }
 
@@ -122,6 +128,9 @@ export function AlertsPanel({
   gpsCutoffTsNs,
   showGhostGps,
   cutoffBusy,
+  slamOrigin,
+  slamResetBusy,
+  slamResetFeedback,
   onPatternChange,
   onAltitudeChange,
   onSpacingModeChange,
@@ -135,6 +144,8 @@ export function AlertsPanel({
   onUploadMission,
   onUpdateAnomalyConfig,
   onUpdateGeofenceConfig,
+  onResetSlamOrigin,
+  onClearAnomalies,
   onSelectAnomaly,
 }: AlertsPanelProps) {
   const [tab, setTab] = useState<ConsoleTab>('mission');
@@ -870,21 +881,32 @@ export function AlertsPanel({
 
             {/* Anomaly Event Feed */}
             <div className="space-y-2 border-t border-[#262626] pt-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#858585]">
                   Event Feed
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setHighOnly((v) => !v)}
-                  className={`rounded-[3px] border px-2 py-0.5 font-mono text-[9.5px] ${
-                    highOnly
-                      ? 'border-[#525252] bg-[#222222] text-[#ffffff]'
-                      : 'border-[#262626] bg-transparent text-[#b5b5b5] hover:border-[#3f3f3f] hover:text-[#f5f5f5]'
-                  }`}
-                >
-                  {highOnly ? 'HIGH RISK ONLY' : 'ALL DETECTIONS'}
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={anomalies.length === 0}
+                    onClick={() => void onClearAnomalies()}
+                    title="Clear all saved anomaly pins for this session"
+                    className="rounded-[3px] border border-[#262626] bg-transparent px-2 py-0.5 font-mono text-[9.5px] text-[#858585] hover:border-[#3f3f3f] hover:text-[#f5f5f5] disabled:opacity-35"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHighOnly((v) => !v)}
+                    className={`rounded-[3px] border px-2 py-0.5 font-mono text-[9.5px] ${
+                      highOnly
+                        ? 'border-[#525252] bg-[#222222] text-[#ffffff]'
+                        : 'border-[#262626] bg-transparent text-[#b5b5b5] hover:border-[#3f3f3f] hover:text-[#f5f5f5]'
+                    }`}
+                  >
+                    {highOnly ? 'HIGH RISK ONLY' : 'ALL DETECTIONS'}
+                  </button>
+                </div>
               </div>
 
               {visibleAnomalies.length === 0 ? (
@@ -980,6 +1002,26 @@ export function AlertsPanel({
                   {showGhostGps ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                   {showGhostGps ? 'HIDE GHOST GPS' : 'SHOW GHOST GPS'}
                 </button>
+              )}
+              <button
+                type="button"
+                disabled={slamResetBusy}
+                onClick={() => void onResetSlamOrigin()}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-[4px] border border-[#262626] bg-[#111111] py-2 text-[10.5px] font-medium text-[#f5f5f5] hover:border-[#3f3f3f] hover:bg-[#222222] disabled:opacity-40"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {slamResetBusy ? 'RESETTING SLAM ORIGIN...' : 'RESET SLAM ORIGIN TO LIVE GPS'}
+              </button>
+              {slamOrigin && (
+                <div className="rounded-[3px] border border-[#262626] bg-[#090909] px-2 py-1 text-[9.5px] text-[#b5b5b5]">
+                  LOCKED ORIGIN: {slamOrigin.lat.toFixed(6)}, {slamOrigin.lon.toFixed(6)} @{' '}
+                  {slamOrigin.alt_m.toFixed(1)}m
+                </div>
+              )}
+              {slamResetFeedback && (
+                <div className="truncate rounded-[3px] border border-[#262626] bg-[#090909] px-2 py-1 text-[9.5px] text-[#f5f5f5]">
+                  {slamResetFeedback}
+                </div>
               )}
             </div>
 

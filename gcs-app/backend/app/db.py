@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
+import math
 from pathlib import Path
 import sqlite3
 import threading
@@ -11,6 +12,29 @@ from typing import Any
 
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _is_valid_gps(lat: float, lon: float) -> bool:
+    return math.isfinite(lat) and math.isfinite(lon) and (abs(lat) > 0.001 or abs(lon) > 0.001)
+
+
+def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6_378_137.0
+    p1 = math.radians(lat1)
+    p2 = math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp * 0.5) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl * 0.5) ** 2
+    return 2.0 * r * math.asin(min(1.0, math.sqrt(a)))
+
+
+def _parse_iso_ts(raw: str | None) -> float | None:
+    if not raw:
+        return None
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return None
 
 
 @dataclass
@@ -47,7 +71,11 @@ def init_db(data_dir: Path) -> DbStore:
             started_at TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'active',
             notes TEXT NOT NULL DEFAULT '',
-            gps_cutoff_ts_ns INTEGER
+            gps_cutoff_ts_ns INTEGER,
+            slam_origin_reset_ts_ns INTEGER,
+            slam_origin_lat REAL,
+            slam_origin_lon REAL,
+            slam_origin_alt_m REAL
         );
 
         CREATE TABLE IF NOT EXISTS telemetry_points (
@@ -125,13 +153,21 @@ def init_db(data_dir: Path) -> DbStore:
         CREATE INDEX IF NOT EXISTS idx_chunk_session ON video_chunks(session_id, chunk_seq);
         """
     )
-    # Safe migration for existing SQLite databases created before gps_cutoff_ts_ns
+    # Safe migration for existing SQLite databases created before gps_cutoff_ts_ns / slam_origin_*
     cols = {
         str(row["name"])
         for row in conn.execute("PRAGMA table_info(flight_sessions)").fetchall()
     }
     if "gps_cutoff_ts_ns" not in cols:
         conn.execute("ALTER TABLE flight_sessions ADD COLUMN gps_cutoff_ts_ns INTEGER")
+    if "slam_origin_reset_ts_ns" not in cols:
+        conn.execute("ALTER TABLE flight_sessions ADD COLUMN slam_origin_reset_ts_ns INTEGER")
+    if "slam_origin_lat" not in cols:
+        conn.execute("ALTER TABLE flight_sessions ADD COLUMN slam_origin_lat REAL")
+    if "slam_origin_lon" not in cols:
+        conn.execute("ALTER TABLE flight_sessions ADD COLUMN slam_origin_lon REAL")
+    if "slam_origin_alt_m" not in cols:
+        conn.execute("ALTER TABLE flight_sessions ADD COLUMN slam_origin_alt_m REAL")
 
     anom_cols = {
         str(row["name"])
@@ -206,6 +242,114 @@ def get_latest_telemetry_ts(store: DbStore, session_id: str) -> int | None:
     if not row or not row["capture_ts_ns"]:
         return None
     return int(row["capture_ts_ns"])
+
+
+def get_latest_valid_telemetry(store: DbStore, session_id: str) -> dict[str, Any] | None:
+    """Return the newest telemetry row with non-zero finite WGS84 coordinates, or None."""
+    with store.lock:
+        rows = store.conn.execute(
+            """
+            SELECT session_id, capture_ts_ns, lat, lon, baro_alt_m,
+                   heading_deg, speed_mps, battery_pct, mode, created_at
+            FROM telemetry_points
+            WHERE session_id = ?
+            ORDER BY id DESC
+            LIMIT 100
+            """,
+            (session_id,),
+        ).fetchall()
+    for r in rows:
+        lat = float(r["lat"])
+        lon = float(r["lon"])
+        if _is_valid_gps(lat, lon):
+            return dict(r)
+    return None
+
+
+def get_latest_ok_slam_pose(store: DbStore, session_id: str) -> dict[str, Any] | None:
+    """Return the newest OK-tracked ORB-SLAM3 pose with valid WGS84 coordinates, or None."""
+    with store.lock:
+        rows = store.conn.execute(
+            """
+            SELECT session_id, capture_ts_ns, lat, lon, x, y, z, ate_m, tracking_state, created_at
+            FROM slam_poses
+            WHERE session_id = ? AND tracking_state = 'OK'
+            ORDER BY capture_ts_ns DESC
+            LIMIT 50
+            """,
+            (session_id,),
+        ).fetchall()
+    for r in rows:
+        lat = float(r["lat"])
+        lon = float(r["lon"])
+        if _is_valid_gps(lat, lon):
+            return dict(r)
+    return None
+
+
+def set_session_slam_origin(
+    store: DbStore,
+    session_id: str,
+    reset_ts_ns: int,
+    lat: float,
+    lon: float,
+    alt_m: float,
+) -> dict[str, Any]:
+    """Persist a new airborne ORB-SLAM3 origin and clear old slam_poses atomically."""
+    origin = {
+        "reset_ts_ns": int(reset_ts_ns),
+        "lat": float(lat),
+        "lon": float(lon),
+        "alt_m": float(alt_m),
+    }
+    with store.lock:
+        _ensure_session_unlocked(store.conn, session_id)
+        store.conn.execute(
+            """
+            UPDATE flight_sessions
+            SET slam_origin_reset_ts_ns = ?,
+                slam_origin_lat = ?,
+                slam_origin_lon = ?,
+                slam_origin_alt_m = ?
+            WHERE id = ?
+            """,
+            (
+                origin["reset_ts_ns"],
+                origin["lat"],
+                origin["lon"],
+                origin["alt_m"],
+                session_id,
+            ),
+        )
+        store.conn.execute("DELETE FROM slam_poses WHERE session_id = ?", (session_id,))
+        store.conn.commit()
+    return origin
+
+
+def get_session_slam_origin(store: DbStore, session_id: str) -> dict[str, Any] | None:
+    """Return the persisted manual ORB-SLAM3 origin override for a session, or None."""
+    with store.lock:
+        row = store.conn.execute(
+            """
+            SELECT slam_origin_reset_ts_ns, slam_origin_lat, slam_origin_lon, slam_origin_alt_m
+            FROM flight_sessions
+            WHERE id = ?
+            """,
+            (session_id,),
+        ).fetchone()
+    if (
+        not row
+        or row["slam_origin_reset_ts_ns"] is None
+        or row["slam_origin_lat"] is None
+        or row["slam_origin_lon"] is None
+    ):
+        return None
+    return {
+        "reset_ts_ns": int(row["slam_origin_reset_ts_ns"]),
+        "lat": float(row["slam_origin_lat"]),
+        "lon": float(row["slam_origin_lon"]),
+        "alt_m": float(row["slam_origin_alt_m"] if row["slam_origin_alt_m"] is not None else 0.0),
+    }
 
 
 def insert_telemetry(store: DbStore, payload: dict[str, Any]) -> dict[str, Any]:
@@ -322,6 +466,160 @@ def insert_anomaly(store: DbStore, record: dict[str, Any]) -> dict[str, Any]:
         )
         store.conn.commit()
     return row
+
+
+def upsert_anomaly(
+    store: DbStore,
+    record: dict[str, Any],
+    dedup_group_window_s: float = 30.0,
+    dedup_radius_m: float = 8.0,
+    dedup_spatial_window_s: float = 20.0,
+) -> tuple[dict[str, Any], bool]:
+    """Insert a new anomaly or update a matching recent anomaly in place (dedup by group_id or proximity)."""
+    session_id = str(record.get("session_id") or "default")
+    created_at = record.get("created_at") or _utc_now()
+    in_ts = int(record.get("capture_ts_ns") or 0)
+    in_lat = float(record["lat"])
+    in_lon = float(record["lon"])
+    in_group = int(record["group_id"]) if record.get("group_id") is not None else None
+    in_dur = float(record["duration_s"]) if record.get("duration_s") is not None else None
+    in_snap = str(record.get("snapshot_path", ""))
+    in_created_epoch = _parse_iso_ts(created_at) or datetime.now(timezone.utc).timestamp()
+
+    with store.lock:
+        _ensure_session_unlocked(store.conn, session_id)
+        recent = store.conn.execute(
+            """
+            SELECT id, capture_ts_ns, lat, lon, group_id, snapshot_path, created_at
+            FROM anomalies
+            WHERE session_id = ?
+            ORDER BY created_at DESC
+            LIMIT 30
+            """,
+            (session_id,),
+        ).fetchall()
+
+        matched_row = None
+        for cand in recent:
+            cand_ts = int(cand["capture_ts_ns"] or 0)
+            if in_ts > 1_000_000_000_000_000 and cand_ts > 1_000_000_000_000_000:
+                age_s = abs(in_ts - cand_ts) / 1e9
+            else:
+                cand_epoch = _parse_iso_ts(cand["created_at"])
+                age_s = abs(in_created_epoch - cand_epoch) if cand_epoch is not None else float("inf")
+
+            cand_group = int(cand["group_id"]) if cand["group_id"] is not None else None
+            if in_group is not None and cand_group == in_group and age_s <= dedup_group_window_s:
+                matched_row = cand
+                break
+
+            cand_lat = float(cand["lat"])
+            cand_lon = float(cand["lon"])
+            if (
+                _is_valid_gps(in_lat, in_lon)
+                and _is_valid_gps(cand_lat, cand_lon)
+                and age_s <= dedup_spatial_window_s
+                and _haversine_m(in_lat, in_lon, cand_lat, cand_lon) <= dedup_radius_m
+            ):
+                matched_row = cand
+                break
+
+        if matched_row is not None:
+            keep_snap = in_snap if in_snap else str(matched_row["snapshot_path"] or "")
+            row = {
+                "id": str(matched_row["id"]),
+                "session_id": session_id,
+                "capture_ts_ns": in_ts,
+                "lat": in_lat,
+                "lon": in_lon,
+                "classification": str(record["classification"]),
+                "person_count": int(record.get("person_count", 0)),
+                "aspect_ratio": float(record.get("aspect_ratio", 1.0)),
+                "density": float(record.get("density", 0.0)),
+                "risk_level": str(record.get("risk_level", "medium")),
+                "group_id": in_group,
+                "duration_s": in_dur,
+                "snapshot_path": keep_snap,
+                "created_at": created_at,
+            }
+            store.conn.execute(
+                """
+                UPDATE anomalies
+                SET capture_ts_ns = ?, lat = ?, lon = ?, classification = ?,
+                    person_count = ?, aspect_ratio = ?, density = ?, risk_level = ?,
+                    group_id = ?, duration_s = ?, snapshot_path = ?, created_at = ?
+                WHERE id = ?
+                """,
+                (
+                    row["capture_ts_ns"],
+                    row["lat"],
+                    row["lon"],
+                    row["classification"],
+                    row["person_count"],
+                    row["aspect_ratio"],
+                    row["density"],
+                    row["risk_level"],
+                    row["group_id"],
+                    row["duration_s"],
+                    row["snapshot_path"],
+                    row["created_at"],
+                    row["id"],
+                ),
+            )
+            store.conn.commit()
+            return row, True
+
+        row = {
+            "id": str(record["id"]),
+            "session_id": session_id,
+            "capture_ts_ns": in_ts,
+            "lat": in_lat,
+            "lon": in_lon,
+            "classification": str(record["classification"]),
+            "person_count": int(record.get("person_count", 0)),
+            "aspect_ratio": float(record.get("aspect_ratio", 1.0)),
+            "density": float(record.get("density", 0.0)),
+            "risk_level": str(record.get("risk_level", "medium")),
+            "group_id": in_group,
+            "duration_s": in_dur,
+            "snapshot_path": in_snap,
+            "created_at": created_at,
+        }
+        store.conn.execute(
+            """
+            INSERT INTO anomalies (
+                id, session_id, capture_ts_ns, lat, lon, classification,
+                person_count, aspect_ratio, density, risk_level,
+                group_id, duration_s, snapshot_path, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                row["id"],
+                row["session_id"],
+                row["capture_ts_ns"],
+                row["lat"],
+                row["lon"],
+                row["classification"],
+                row["person_count"],
+                row["aspect_ratio"],
+                row["density"],
+                row["risk_level"],
+                row["group_id"],
+                row["duration_s"],
+                row["snapshot_path"],
+                row["created_at"],
+            ),
+        )
+        store.conn.commit()
+        return row, False
+
+
+def clear_anomalies(store: DbStore, session_id: str) -> int:
+    """Delete all stored anomaly pins for a flight session."""
+    with store.lock:
+        cur = store.conn.execute("DELETE FROM anomalies WHERE session_id = ?", (session_id,))
+        store.conn.commit()
+        return int(cur.rowcount or 0)
 
 
 def list_anomalies(store: DbStore, session_id: str, limit: int = 100) -> list[dict[str, Any]]:

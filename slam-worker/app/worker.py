@@ -47,6 +47,7 @@ def process_chunk(
     locked_transform: LockedTransform | None = None,
     out_transform: list[LockedTransform] | None = None,
     stitch_state: SubmapStitchState | None = None,
+    min_ts_ns: int | None = None,
 ) -> tuple[list[dict[str, Any]], float | None, float | None]:
     """
     Process one (mp4, jsonl) chunk pair, align cumulative trajectory via Sim(3),
@@ -108,6 +109,9 @@ def process_chunk(
                 idx += 1
         finally:
             cap.release()
+
+    if min_ts_ns is not None:
+        chunk_obs = [o for o in chunk_obs if int(o["capture_ts_ns"]) >= int(min_ts_ns)]
 
     if not chunk_obs:
         return [], None, None
@@ -213,6 +217,45 @@ def _peek_first_ts_ns(sidecar_path: Path) -> int | None:
     return None
 
 
+def _peek_last_ts_ns(sidecar_path: Path) -> int | None:
+    """Return the last valid capture_ts_ns in a JSONL sidecar, or None."""
+    last_val: int | None = None
+    try:
+        with sidecar_path.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                raw = line.strip()
+                if not raw:
+                    continue
+                val = json.loads(raw).get("capture_ts_ns")
+                if val is not None:
+                    last_val = int(val)
+    except Exception:
+        return None
+    return last_val
+
+
+def _fetch_slam_origin(
+    client: httpx.Client,
+    gcs_http_url: str,
+    session_id: str,
+    headers: dict[str, str],
+) -> dict[str, Any] | None:
+    """Query GCS /api/sessions/{session_id}/slam-origin for manual airborne resets."""
+    try:
+        resp = client.get(
+            f"{gcs_http_url}/api/sessions/{session_id}/slam-origin",
+            headers=headers,
+            timeout=2.0,
+        )
+        if resp.status_code == 200:
+            raw = resp.json().get("slam_origin")
+            if isinstance(raw, dict) and raw.get("reset_ts_ns"):
+                return raw
+    except Exception:
+        pass
+    return None
+
+
 def _fetch_active_session(
     client: httpx.Client, gcs_http_url: str, headers: dict[str, str]
 ) -> str | None:
@@ -297,6 +340,9 @@ def run_worker() -> None:
     cached_active_session: str | None = None
     active_session_fetched_at = 0.0
     cached_cutoff: dict[str, tuple[float, int | None]] = {}
+    cached_slam_origin: dict[str, tuple[float, dict[str, Any] | None]] = {}
+    applied_slam_resets: dict[str, int] = {}
+    force_replace_next: set[str] = set()
     running = True
 
     def _handle_stop(_signum, _frame) -> None:
@@ -337,6 +383,51 @@ def run_worker() -> None:
                         if session_id in cpp_sessions:
                             cpp_sessions.pop(session_id).close()
                         vo_trackers.pop(session_id, None)
+
+                    # Poll manual airborne ORB-SLAM3 origin reset from GCS (cached 1.0s)
+                    now_mono = time.monotonic()
+                    prev_origin = cached_slam_origin.get(session_id)
+                    if prev_origin is not None and (now_mono - prev_origin[0]) < 1.0:
+                        slam_origin_override = prev_origin[1]
+                    else:
+                        slam_origin_override = _fetch_slam_origin(client, cfg.gcs_http_url, session_id, headers)
+                        cached_slam_origin[session_id] = (now_mono, slam_origin_override)
+
+                    if slam_origin_override is not None:
+                        reset_ts = int(slam_origin_override["reset_ts_ns"])
+                        if applied_slam_resets.get(session_id) != reset_ts:
+                            print(
+                                f"[slam-worker] Applying manual SLAM origin reset for {session_id}: "
+                                f"ts={reset_ts} lat={slam_origin_override['lat']} lon={slam_origin_override['lon']} "
+                                f"alt={slam_origin_override.get('alt_m', 0.0)}m"
+                            )
+                            histories[session_id] = []
+                            locked_transforms.pop(session_id, None)
+                            stitch_states.pop(session_id, None)
+                            chunks_since_resync.pop(session_id, None)
+                            cached_cutoff.pop(session_id, None)
+                            if session_id in cpp_sessions:
+                                cpp_sessions.pop(session_id).close()
+                            vo_trackers.pop(session_id, None)
+                            session_origins[session_id] = (
+                                float(slam_origin_override["lat"]),
+                                float(slam_origin_override["lon"]),
+                                float(slam_origin_override.get("alt_m") or cfg.default_origin_alt_m),
+                            )
+                            applied_slam_resets[session_id] = reset_ts
+                            last_ts_by_session[session_id] = reset_ts
+                            force_replace_next.add(session_id)
+
+                    active_reset_ts = applied_slam_resets.get(session_id)
+                    if active_reset_ts is not None:
+                        last_chunk_ts = _peek_last_ts_ns(sidecar_path)
+                        if last_chunk_ts is not None and last_chunk_ts < active_reset_ts:
+                            print(
+                                f"[slam-worker] Skipped pre-reset chunk {session_id}/chunk_{seq_str} "
+                                f"(last_ts={last_chunk_ts} < reset_ts={active_reset_ts})"
+                            )
+                            state.mark_done(session_id, seq_str, video_path)
+                            break
 
                     # Skip leftover out-of-order chunks from older runs so they never poison ORB-SLAM3
                     first_ts = _peek_first_ts_ns(sidecar_path)
@@ -425,6 +516,7 @@ def run_worker() -> None:
                     stitch_st = stitch_states.setdefault(session_id, SubmapStitchState())
                     need_full_replace = (
                         seq_str == "00000"
+                        or session_id in force_replace_next
                         or (
                             active_locked is None
                             and chunks_since_resync.get(session_id, 0) >= 10
@@ -450,6 +542,7 @@ def run_worker() -> None:
                             locked_transform=active_locked,
                             out_transform=newly_locked,
                             stitch_state=stitch_st,
+                            min_ts_ns=active_reset_ts,
                         )
                         if active_locked is None and newly_locked:
                             locked_transforms[session_id] = (gps_cutoff_ts_ns, newly_locked[0])
@@ -493,6 +586,7 @@ def run_worker() -> None:
                         )
                         if resp.status_code == 200:
                             state.mark_done(session_id, seq_str, video_path)
+                            force_replace_next.discard(session_id)
                             if need_full_replace:
                                 chunks_since_resync[session_id] = 0
                             else:

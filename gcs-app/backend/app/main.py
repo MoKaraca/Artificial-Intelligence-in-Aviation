@@ -32,9 +32,13 @@ from .config import Settings, get_settings
 from .cpp_planner import generate_coverage_plan
 from .db import (
     DbStore,
+    clear_anomalies,
+    get_latest_ok_slam_pose,
     get_latest_telemetry_ts,
+    get_latest_valid_telemetry,
     get_mission,
     get_session_gps_cutoff,
+    get_session_slam_origin,
     init_db,
     insert_anomaly,
     insert_chunk,
@@ -50,7 +54,9 @@ from .db import (
     replace_slam_poses,
     save_mission,
     set_session_gps_cutoff,
+    set_session_slam_origin,
     update_mission_status,
+    upsert_anomaly,
 )
 from .schemas import (
     AnomalyConfigRequest,
@@ -60,6 +66,7 @@ from .schemas import (
     PlanMissionRequest,
     PlanMissionResponse,
     SlamPoseBatchRequest,
+    SlamResetRequest,
     UploadMissionRequest,
 )
 from .ws_manager import WsManager
@@ -158,7 +165,65 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             "ate_rmse_m": _compute_ate_rmse(slam_poses),
             "chunks": list_chunks(db, session_id),
             "gps_cutoff_ts_ns": get_session_gps_cutoff(db, session_id),
+            "slam_origin": get_session_slam_origin(db, session_id),
         }
+
+    @app.get("/api/sessions/{session_id}/slam-origin")
+    def get_slam_origin(session_id: str, request: Request) -> dict:
+        _validate_safe_id(session_id, "session_id")
+        db: DbStore = request.app.state.db
+        return {
+            "session_id": session_id,
+            "slam_origin": get_session_slam_origin(db, session_id),
+        }
+
+    @app.post("/api/sessions/{session_id}/slam-reset")
+    async def reset_slam_origin(
+        session_id: str, request: Request, body: SlamResetRequest | None = None
+    ) -> dict:
+        _validate_safe_id(session_id, "session_id")
+        db: DbStore = request.app.state.db
+        ws: WsManager = request.app.state.ws
+        req = body or SlamResetRequest()
+        latest_tel = get_latest_valid_telemetry(db, session_id)
+
+        if req.lat is not None and req.lon is not None and (abs(req.lat) > 0.001 or abs(req.lon) > 0.001):
+            lat = float(req.lat)
+            lon = float(req.lon)
+            alt_m = float(req.alt_m if req.alt_m is not None else (latest_tel["baro_alt_m"] if latest_tel else 0.0))
+        elif latest_tel is not None:
+            lat = float(latest_tel["lat"])
+            lon = float(latest_tel["lon"])
+            alt_m = float(req.alt_m if req.alt_m is not None else latest_tel["baro_alt_m"])
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="No valid live drone GPS available yet to set ORB-SLAM3 origin",
+            )
+
+        reset_ts_ns = int(
+            req.reset_ts_ns
+            or (latest_tel["capture_ts_ns"] if latest_tel and latest_tel.get("capture_ts_ns") else 0)
+            or time.time_ns()
+        )
+        saved = set_session_slam_origin(db, session_id, reset_ts_ns, lat, lon, alt_m)
+        await ws.broadcast_ui(
+            {
+                "type": "slam_reset",
+                "session_id": session_id,
+                "slam_origin": saved,
+            }
+        )
+        return {"ok": True, "session_id": session_id, "slam_origin": saved}
+
+    @app.delete("/api/sessions/{session_id}/anomalies")
+    async def delete_session_anomalies(session_id: str, request: Request) -> dict:
+        _validate_safe_id(session_id, "session_id")
+        db: DbStore = request.app.state.db
+        ws: WsManager = request.app.state.ws
+        deleted = clear_anomalies(db, session_id)
+        await ws.broadcast_ui({"type": "anomalies_cleared", "session_id": session_id})
+        return {"ok": True, "session_id": session_id, "deleted": deleted}
 
     @app.get("/api/sessions/{session_id}/gps-cutoff")
     def get_gps_cutoff(session_id: str, request: Request) -> dict:
@@ -545,6 +610,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
                     websocket.app.state.active_session = rec["session_id"]
                     await ws.broadcast_ui({"type": "telemetry", "data": rec})
                 elif msg_type == "anomaly":
+                    session_id = str(msg.get("session_id") or websocket.app.state.active_session)
                     anomaly_id = str(msg.get("id") or f"anom-{uuid.uuid4().hex[:10]}")
                     snap_path_str = ""
                     snap_b64 = msg.get("snapshot_b64")
@@ -557,14 +623,27 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
                                 snap_path_str = str(snap_file)
                         except Exception:
                             snap_path_str = ""
-                    rec = insert_anomaly(
+
+                    lat = float(msg.get("lat") or 0.0)
+                    lon = float(msg.get("lon") or 0.0)
+                    if abs(lat) < 0.001 and abs(lon) < 0.001:
+                        cutoff = get_session_gps_cutoff(db, session_id)
+                        if cutoff is not None:
+                            fallback = get_latest_ok_slam_pose(db, session_id) or get_latest_valid_telemetry(db, session_id)
+                        else:
+                            fallback = get_latest_valid_telemetry(db, session_id) or get_latest_ok_slam_pose(db, session_id)
+                        if fallback is not None:
+                            lat = float(fallback["lat"])
+                            lon = float(fallback["lon"])
+
+                    rec, was_updated = upsert_anomaly(
                         db,
                         {
                             "id": anomaly_id,
-                            "session_id": msg.get("session_id") or websocket.app.state.active_session,
+                            "session_id": session_id,
                             "capture_ts_ns": msg.get("capture_ts_ns", 0),
-                            "lat": msg.get("lat", 0.0),
-                            "lon": msg.get("lon", 0.0),
+                            "lat": lat,
+                            "lon": lon,
                             "classification": msg.get("classification", "Irregular Crowd"),
                             "person_count": msg.get("person_count", 0),
                             "aspect_ratio": msg.get("aspect_ratio", 1.0),
@@ -575,10 +654,11 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
                             "snapshot_path": snap_path_str,
                         },
                     )
+                    saved_snap = rec.get("snapshot_path") or ""
                     rec["snapshot_url"] = (
-                        f"/api/snapshots/{Path(snap_path_str).name}" if snap_path_str else None
+                        f"/api/snapshots/{Path(saved_snap).name}" if saved_snap else None
                     )
-                    await ws.broadcast_ui({"type": "anomaly", "data": rec})
+                    await ws.broadcast_ui({"type": "anomaly", "data": rec, "updated": was_updated})
                 elif msg_type == "mission_ack":
                     ws.resolve_mission_ack(msg)
                 elif msg_type == "command_ack":

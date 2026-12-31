@@ -169,3 +169,55 @@ for line in sys.stdin:
         assert ate is not None
     finally:
         cpp_sess.close()
+
+
+def test_process_chunk_min_ts_ns_and_custom_origin(tmp_path: Path):
+    mock_bin = tmp_path / "mock_runner_reset.py"
+    mock_bin.write_text(
+        """import sys
+print("@@READY", flush=True)
+for line in sys.stdin:
+    parts = line.strip().split()
+    if not parts:
+        continue
+    if parts[0] == "QUIT":
+        break
+    if parts[0] == "CHUNK":
+        print("@@POSE 1796000000000 0.0 0.0 0.0 OK", flush=True)
+        print("@@POSE 1796000100000 0.1 0.0 0.0 OK", flush=True)
+        print("@@POSE 1796000200000 0.2 0.0 0.0 OK", flush=True)
+        print("@@END_CHUNK", flush=True)
+""",
+        encoding="utf-8",
+    )
+    video = tmp_path / "chunk_00005.mp4"
+    sidecar = tmp_path / "chunk_00005.jsonl"
+    video.write_bytes(b"mp4")
+    sidecar.write_text(
+        "\n".join(
+            [
+                json.dumps({"capture_ts_ns": 1796000000000, "lat": 41.0255, "lon": 28.8895, "baro_alt_m": 0.0}),
+                json.dumps({"capture_ts_ns": 1796000100000, "lat": 41.0300, "lon": 28.8950, "baro_alt_m": 12.0}),
+                json.dumps({"capture_ts_ns": 1796000200000, "lat": 41.0300, "lon": 28.8950, "baro_alt_m": 12.0}),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    cpp_sess = PersistentOrbSlam3Session(vocab_path=mock_bin, camera_yaml=mock_bin, bin_path=Path(sys.executable))
+    try:
+        poses, _ate, _rpe = process_chunk(
+            video_path=video,
+            sidecar_path=sidecar,
+            tracker=None,
+            session_history=[],
+            orbslam3_session=cpp_sess,
+            session_origin=(41.0300, 28.8950, 12.0),
+            min_ts_ns=1796000100000,
+        )
+        assert len(poses) == 2
+        assert poses[0]["capture_ts_ns"] == 1796000100000
+        assert abs(poses[0]["lat"] - 41.0300) < 1e-4
+        assert abs(poses[0]["lon"] - 28.8950) < 1e-4
+    finally:
+        cpp_sess.close()

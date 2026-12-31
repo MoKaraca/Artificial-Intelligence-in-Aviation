@@ -122,3 +122,12 @@ class GeofenceConfigRequest(BaseModel):
     center_lon: float | None = Field(default=None, ge=-180.0, le=180.0)
     radius_m: float | None = Field(default=None, ge=0.0)
     max_altitude_m: float | None = Field(default=None, gt=0.0, le=500.0)
+
+
+class SlamResetRequest(BaseModel):
+    """Reset ORB-SLAM3 starting origin to current live drone GPS (or explicit coords)."""
+
+    lat: float | None = Field(default=None, ge=-90.0, le=90.0)
+    lon: float | None = Field(default=None, ge=-180.0, le=180.0)
+    alt_m: float | None = None
+    reset_ts_ns: int | None = Field(default=None, gt=0)

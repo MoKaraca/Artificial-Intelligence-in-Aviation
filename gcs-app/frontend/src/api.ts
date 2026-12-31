@@ -10,6 +10,7 @@ import type {
   PlanMissionResponse,
   SavedReportItem,
   SessionState,
+  SlamOrigin,
 } from './types';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -149,4 +150,21 @@ export function saveComparisonReport(sessionId: string): Promise<{
 
 export function fetchSavedReports(): Promise<{ reports: SavedReportItem[] }> {
   return requestJson<{ reports: SavedReportItem[] }>('/api/reports');
+}
+
+export function resetSlamOrigin(
+  sessionId: string
+): Promise<{ ok: boolean; session_id: string; slam_origin: SlamOrigin }> {
+  return requestJson(`/api/sessions/${encodeURIComponent(sessionId)}/slam-reset`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export function clearSessionAnomalies(
+  sessionId: string
+): Promise<{ ok: boolean; session_id: string; deleted: number }> {
+  return requestJson(`/api/sessions/${encodeURIComponent(sessionId)}/anomalies`, {
+    method: 'DELETE',
+  });
 }

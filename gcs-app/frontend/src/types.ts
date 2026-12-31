@@ -112,6 +112,13 @@ export interface SlamPose {
   tracking_state: string;
 }
 
+export interface SlamOrigin {
+  reset_ts_ns: number;
+  lat: number;
+  lon: number;
+  alt_m: number;
+}
+
 export interface GcsConfig {
   mediamtxWebrtcUrl: string;
   minAltitudeM?: number;
@@ -129,6 +136,7 @@ export interface SessionState {
   ate_rmse_m: number | null;
   chunks: Array<{ id: number; chunk_seq: number; status: string }>;
   gps_cutoff_ts_ns: number | null;
+  slam_origin?: SlamOrigin | null;
 }
 
 export interface ComparisonRow {

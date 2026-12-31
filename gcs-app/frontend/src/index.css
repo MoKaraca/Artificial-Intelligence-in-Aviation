@@ -165,7 +165,8 @@ input[type="range"]:hover::-webkit-slider-thumb {
 .slam-chevron-icon,
 .slam-start-icon,
 .uav-start-icon,
-.gps-cutoff-icon {
+.gps-cutoff-icon,
+.anomaly-pin-icon {
   background: transparent;
   border: none;
 }
